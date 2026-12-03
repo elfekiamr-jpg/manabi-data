@@ -17,7 +17,7 @@ existing MERIT-Basins catchments.
 
 2. **`02_join_idf_and_finalize.py`**
    Downloads the CSV from Drive, joins it plus a local IDF raster
-   (BURGER, or PXR-4 as fallback — links in the script) onto your
+   (PXR-4, links in the script) onto your
    original catchment geometries, and writes one Parquet file:
    `enriched_catchments_<region>.parquet` — geometry, upstream area,
    CN_dry/avg/wet, IDF params, ready for your Flask API to load
@@ -41,10 +41,10 @@ pour point → snap to catchment → traverse upstream (existing logic)
 
 ## Licensing reminder
 
-- GCN250: CC BY 4.0 — attribute Jaafar, Ahmad & El Beyrouthy (2019),
-  no other restriction.
-- MERIT-Basins: dual CC-BY-NC / ODbL — you're using ODbL, so publish
-  the resulting enriched catchment table publicly (a public repo or
-  static file, same pattern as eg-watersheds) to stay compliant.
-  Your API, UI, and paid features stay proprietary.
-- BURGER / PXR-4: CC BY 4.0 — attribute the source paper.
+- GCN250: CC BY 4.0. Attribute Jaafar, Ahmad & El Beyrouthy (2019), Scientific Data 6, 249.
+- PXR-4 (design rainfall): ODbL 1.0. Attribute Courty, Wilby, Hillier & Slater (2019), Environmental Research
+  Letters 14, 084045. The derived grid is shared under ODbL in this public repo.
+- NEX-GDDP-CMIP6 (climate-change factors): CC0. Cite Thrasher et al. (2022), Scientific Data 9, 262.
+- MERIT-Basins: dual CC-BY-NC / ODbL. Using ODbL means the enriched catchment table (`data/`) must be public, which it is.
+  The API, UI and paid features stay proprietary in a private repository.
+- BURGER is not freely downloadable and is not used.
