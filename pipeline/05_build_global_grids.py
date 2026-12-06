@@ -41,6 +41,10 @@ def build_cn(src_dir, out_dir):
         lon0 = int(m.group(4)) * (-1 if m.group(3) == "W" else 1)
         with rasterio.open(path) as ds:
             arr = ds.read()                      # (bands, rows, cols), order: dry, avg, wet
+        # Earth Engine writes N+1 rows/cols (it includes the pixel on the far edge of the
+        # 10-degree box). The grid starts at the NW corner, so keep the first N.
+        if arr.shape[0] >= 3 and arr.shape[1] in (N, N + 1) and arr.shape[2] in (N, N + 1):
+            arr = arr[:, :N, :N]
         if arr.shape[0] < 3 or arr.shape[1] != N or arr.shape[2] != N:
             print("skip (unexpected shape)", path, arr.shape)
             skipped += 1
