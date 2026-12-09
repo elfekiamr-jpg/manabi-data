@@ -135,6 +135,32 @@ def export(tiles=None):
               "Watch: https://code.earthengine.google.com/tasks")
 
 
+def retry(parts=2, tile_scale=16, first=4, last=19):
+    """Re-run tiles that failed with 'out of memory': split each failed tile into parts x parts
+    smaller boxes and use a higher tileScale. File names stay manabi_climate_<scn>_t*.csv so
+    build() picks them up (duplicate cells at tile edges are dropped)."""
+    ee.Initialize(project=PROJECT)
+    proj = col().first().projection()
+    for scenario in SCENARIOS:
+        img, n = scenario_image(scenario)
+        img = img.addBands(ee.Image.pixelLonLat())
+        count = 0
+        for k in range(first, last + 1):
+            x0, y0, x1, y1 = TILES[k]
+            dx, dy = (x1 - x0) / parts, (y1 - y0) / parts
+            for i in range(parts):
+                for j in range(parts):
+                    region = ee.Geometry.Rectangle(
+                        [x0 + i * dx, y0 + j * dy, x0 + (i + 1) * dx, y0 + (j + 1) * dy], geodesic=False)
+                    pts = img.sample(region=region, projection=proj, scale=proj.nominalScale(),
+                                     geometries=False, tileScale=tile_scale)
+                    ee.batch.Export.table.toDrive(
+                        collection=pts, description=f"manabi_climate_{scenario}_t{k:02d}s{i}{j}",
+                        folder=DRIVE_FOLDER, fileFormat="CSV").start()
+                    count += 1
+        print(f"Started {count} smaller retry exports for {scenario} ({n} models).")
+
+
 def build(folder="/content/drive/MyDrive/manabi_climate", out="climate_change_factors.parquet"):
     """Merge the per-scenario CSVs from Drive into one parquet."""
     import glob
@@ -142,7 +168,12 @@ def build(folder="/content/drive/MyDrive/manabi_climate", out="climate_change_fa
     merged = None
     for scenario in SCENARIOS:
         files = sorted(glob.glob(f"{folder}/manabi_climate_{scenario}_t*.csv"))
-        parts = [pd.read_csv(f) for f in files if f.endswith(".csv")]
+        parts = []
+        for f in files:
+            try:
+                parts.append(pd.read_csv(f))
+            except pd.errors.EmptyDataError:   # all-ocean tile: Earth Engine writes an empty file
+                print("skip empty tile", f)
         if not parts:
             raise SystemExit(f"No CSV tiles found for {scenario} in {folder}")
         df = pd.concat(parts, ignore_index=True)
@@ -166,7 +197,9 @@ if __name__ == "__main__":
     if stage == "export":
         box = [float(a) for a in sys.argv[2:6]]
         export([tuple(box)] if len(box) == 4 else None)
+    elif stage == "retry":
+        retry(*[int(a) for a in sys.argv[2:4]])
     elif stage == "build":
         build()
     else:
-        print("usage: 03_climate_change_factors_gee.py export | build")
+        print("usage: 03_climate_change_factors_gee.py export | retry | build")
