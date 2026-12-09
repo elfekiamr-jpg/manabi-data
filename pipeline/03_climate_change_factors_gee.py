@@ -168,7 +168,12 @@ def build(folder="/content/drive/MyDrive/manabi_climate", out="climate_change_fa
     merged = None
     for scenario in SCENARIOS:
         files = sorted(glob.glob(f"{folder}/manabi_climate_{scenario}_t*.csv"))
-        parts = [pd.read_csv(f) for f in files if f.endswith(".csv")]
+        parts = []
+        for f in files:
+            try:
+                parts.append(pd.read_csv(f))
+            except pd.errors.EmptyDataError:   # all-ocean tile: Earth Engine writes an empty file
+                print("skip empty tile", f)
         if not parts:
             raise SystemExit(f"No CSV tiles found for {scenario} in {folder}")
         df = pd.concat(parts, ignore_index=True)
